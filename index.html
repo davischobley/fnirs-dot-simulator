@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive fNIRS/DOT Imaging Lab</title>
+  <style>
+    :root {
+      --bg: #070b18;
+      --bg2: #0b1024;
+      --panel: rgba(18, 27, 53, 0.96);
+      --panel2: rgba(24, 36, 70, 0.96);
+      --ink: #f8fafc;
+      --muted: #aeb9d4;
+      --subtle: #7f8aab;
+      --line: rgba(255,255,255,0.13);
+      --soft: rgba(255,255,255,0.07);
+      --accent: #7dd3fc;
+      --accent2: #f0abfc;
+      --shadow: 0 18px 55px rgba(0,0,0,0.34);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(37,99,235,0.30), transparent 35%),
+        radial-gradient(circle at 85% 8%, rgba(217,70,239,0.18), transparent 30%),
+        linear-gradient(180deg, var(--bg2), var(--bg));
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 24px 30px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7,11,24,0.88);
+      backdrop-filter: blur(14px);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 4vw, 46px);
+      line-height: 1.04;
+      letter-spacing: -0.045em;
+    }
+
+    .subtitle {
+      max-width: 1160px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 15px;
+    }
+
+    .topline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .top-badge, .pill {
+      padding: 6px 9px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      color: #dbeafe;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 18px;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    aside, .card, .mini-card {
+      background: linear-gradient(180deg, var(--panel2), var(--panel));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    aside {
+      position: sticky;
+      top: 104px;
+      height: calc(100vh - 118px);
+      overflow: auto;
+      padding: 16px;
+    }
+
+    main { display: grid; gap: 18px; min-width: 0; }
+    .card { padding: 18px; min-width: 0; }
+    .mini-card { padding: 16px; box-shadow: none; }
+
+    h2 { margin: 0 0 10px; font-size: 19px; letter-spacing: -0.02em; }
+    h3 { margin: 18px 0 10px; font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.09em; }
+    p, li { color: var(--muted); line-height: 1.48; font-size: 14px; }
+    strong { color: #fff; }
+
+    .note {
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      background: rgba(125,211,252,0.08);
+      border-radius: 0 12px 12px 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .button-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.08);
+      color: var(--ink);
+      outline: none;
+      font-weight: 800;
+    }
+    button { cursor: pointer; transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease; }
+    button:hover { background: rgba(255,255,255,0.14); border-color: rgba(125,211,252,0.35); }
+    button:active { transform: scale(0.98); }
+    button.active-preset { border-color: rgba(125,211,252,0.58); box-shadow: inset 0 0 0 1px rgba(125,211,252,0.18); }
+    button.utility { margin-top: 8px; background: rgba(125,211,252,0.10); border-color: rgba(125,211,252,0.28); }
+
+    .control { margin: 14px 0; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; color: var(--ink); font-size: 13px; margin-bottom: 8px; }
+    .value { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .workflow, .summary-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .summary-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .step, .summary-item {
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(7,16,36,0.58);
+      border: 1px solid rgba(255,255,255,0.10);
+      min-width: 0;
+    }
+    .step .num { display: inline-grid; place-items: center; width: 25px; height: 25px; margin-bottom: 8px; border-radius: 999px; background: rgba(125,211,252,0.18); border: 1px solid rgba(125,211,252,0.30); color: #e0f2fe; font-weight: 900; font-size: 12px; }
+    .step .title, .summary-item .text { color: #fff; font-weight: 850; font-size: 13px; line-height: 1.25; }
+    .step .desc { color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 4px; }
+    .summary-item .label { color: var(--subtle); text-transform: uppercase; letter-spacing: 0.07em; font-size: 10px; margin-bottom: 5px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+    .canvas-card {
+      background: rgba(7,16,36,0.52);
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 16px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .plot-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.10);
+      background: rgba(0,0,0,0.18);
+      font-weight: 850;
+      font-size: 12px;
+      color: #fff;
+    }
+    .plot-subtitle { color: var(--muted); font-weight: 600; font-size: 11px; white-space: nowrap; }
+    .canvas-wrap { position: relative; height: 290px; background: #071024; }
+    .canvas-wrap.tall { height: 340px; }
+    .canvas-wrap.short { height: 260px; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .legend, .layer-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 11px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .layer-legend { justify-content: flex-start; flex-wrap: wrap; }
+    .colorbar { height: 9px; flex: 1; border-radius: 999px; background: linear-gradient(90deg, #1d4ed8, #111827, #ef4444, #facc15); border: 1px solid rgba(255,255,255,0.14); }
+    .dot { width: 10px; height: 10px; border-radius: 99px; display: inline-block; margin-right: 5px; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .metric { padding: 11px; border-radius: 14px; background: rgba(7,16,36,0.68); border: 1px solid rgba(255,255,255,0.10); min-width: 0; }
+    .metric .k { color: var(--subtle); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; white-space: nowrap; }
+    .metric .v { font-size: 18px; font-weight: 850; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .equation { 
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; 
+      background: rgba(0,0,0,0.32); 
+      border: 1px solid rgba(255,255,255,0.10); 
+      padding: 10px 14px; 
+      border-radius: 12px; 
+      color: #e0f2fe; 
+      overflow-x: auto; 
+      font-size: 14px; 
+      line-height: 1.45; 
+      letter-spacing: 0.03em;
+    }
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; overflow: hidden; border-radius: 12px; }
+    .table th, .table td { padding: 10px 11px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; vertical-align: top; }
+    .table th { color: #fff; background: rgba(255,255,255,0.06); }
+    .table td { color: var(--muted); }
+
+    @media (max-width: 1250px) {
+      .workflow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-strip, .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 950px) {
+      header { position: static; }
+      .app { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; }
+      .grid-2, .grid-3, .comparison-grid, .metrics, .workflow, .summary-strip { grid-template-columns: 1fr; }
+      .plot-subtitle { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Interactive fNIRS/DOT Imaging Lab</h1>
+    <div class="subtitle">Explore continuous-wave fNIRS and diffuse optical tomography as an imaging system. Change the optode layout, physiology, noise, motion, depth, and regularization strength to see how near-infrared measurements become cortical maps—and why reconstruction can fail.</div>
+    <div class="topline">
+      <span class="top-badge">Forward model: y = Ax + artifacts + noise</span>
+      <span class="top-badge">Validation: uniform absorber</span>
+      <span class="top-badge">Method A: channel topography</span>
+      <span class="top-badge">Method B: regularized DOT</span>
+      <span class="top-badge">Failure sweeps: sampling, λ, noise, scalp, motion, depth</span>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside>
+      <h2>Control panel</h2>
+      <div class="note">Model scope: 2D head geometry, continuous-wave measurements, small absorption changes, Gaussian noise, optional superficial/motion artifacts, and approximate diffuse “banana” sensitivity kernels.</div>
+
+      <h3>Presets</h3>
+      <div class="button-grid">
+        <button id="presetEasy">Easy regime</button>
+        <button id="presetSparse">Sparse view</button>
+        <button id="presetScalp">Scalp artifact</button>
+        <button id="presetMotion">Motion artifact</button>
+      </div>
+      <button id="reroll" class="utility">Re-randomize noise/artifact</button>
+
+      <h3>Geometry + sampling</h3>
+      <div class="control"><label>Optode density <span class="value" id="vOptodes"></span></label><input id="optodes" type="range" min="4" max="12" step="1" value="8" /></div>
+      <div class="control"><label>Max source-detector spacing <span class="value" id="vSpacing"></span></label><input id="spacing" type="range" min="0.25" max="0.95" step="0.05" value="0.60" /></div>
+      <div class="control"><label>Activation x-position <span class="value" id="vActX"></span></label><input id="actX" type="range" min="-0.65" max="0.65" step="0.05" value="0.05" /></div>
+      <div class="control"><label>Activation depth <span class="value" id="vDepth"></span></label><input id="depth" type="range" min="0.30" max="0.95" step="0.05" value="0.55" /></div>
+      <div class="control"><label>Activation size <span class="value" id="vSize"></span></label><input id="size" type="range" min="0.08" max="0.32" step="0.02" value="0.16" /></div>
+
+      <h3>Physiology + artifacts</h3>
+      <div class="control"><label>Neural HbO amplitude <span class="value" id="vAmp"></span></label><input id="amp" type="range" min="0.2" max="1.4" step="0.1" value="1.0" /></div>
+      <div class="control"><label>Gaussian channel noise <span class="value" id="vNoise"></span></label><input id="noise" type="range" min="0" max="0.45" step="0.03" value="0.06" /></div>
+      <div class="control"><label>Superficial scalp physiology <span class="value" id="vScalp"></span></label><input id="scalp" type="range" min="0" max="0.9" step="0.05" value="0.15" /></div>
+      <div class="control"><label>Motion artifact amplitude <span class="value" id="vMotion"></span></label><input id="motion" type="range" min="0" max="1.2" step="0.05" value="0.0" /></div>
+      <div class="control"><label>Short-separation correction <span class="value" id="vShort"></span></label><select id="shortSep"><option value="off">Off</option><option value="on" selected>On</option><option value="over">Over-correct</option></select></div>
+
+      <h3>DOT reconstruction</h3>
+      <div class="control"><label>Regularization λ <span class="value" id="vLambda"></span></label><input id="lambda" type="range" min="0.002" max="0.40" step="0.002" value="0.055" /></div>
+      <div class="control"><label>Failure sweep <span class="value" id="vSweep"></span></label><select id="sweepMode"><option value="density" selected>Optode density</option><option value="lambda">Regularization λ</option><option value="noise">Channel noise</option><option value="scalp">Scalp physiology</option><option value="motion">Motion artifact</option><option value="depth">Activation depth</option></select></div>
+    </aside>
+
+    <main>
+      <section class="card">
+        <h2>Imaging workflow</h2>
+        <p>This interface is organized as a miniature imaging experiment: choose a regime, inspect the forward model, validate the physics in a simple case, compare a baseline fNIRS map to a DOT reconstruction, and intentionally break the assumptions to reveal artifacts.</p>
+        <div class="summary-strip">
+          <div class="summary-item"><div class="label">Current mode</div><div class="text" id="currentMode">Custom</div></div>
+          <div class="summary-item"><div class="label">Core trade-off</div><div class="text">Resolution vs. noise robustness</div></div>
+          <div class="summary-item"><div class="label">Validation target</div><div class="text">Uniform absorber, near-zero RMSE</div></div>
+          <div class="summary-item"><div class="label">Outputs</div><div class="text">True map, Method A, Method B, error map</div></div>
+        </div>
+        <div class="workflow">
+          <div class="step"><div class="num">1</div><div class="title">Forward model</div><div class="desc">Diffuse sensitivity matrix maps a hidden cortical image to channel measurements.</div></div>
+          <div class="step"><div class="num">2</div><div class="title">Validation</div><div class="desc">Uniform absorption produces an analytically predictable channel response.</div></div>
+          <div class="step"><div class="num">3</div><div class="title">Method A</div><div class="desc">Baseline channel recovery plus topographic interpolation.</div></div>
+          <div class="step"><div class="num">4</div><div class="title">Method B</div><div class="desc">Regularized DOT inversion uses the forward model directly.</div></div>
+          <div class="step"><div class="num">5</div><div class="title">Failure sweeps</div><div class="desc">Sampling, λ, noise, scalp physiology, motion, and depth.</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>1. Forward model / system model</h2>
+        <div class="grid-2">
+          <div>
+            <p>The hidden image is a cortical HbO activation map <strong>x</strong>. Each source-detector pair measures a weighted sum of that activation through a broad diffuse sensitivity field. The measured vector is then corrupted by superficial physiology, motion artifact, and channel noise.</p>
+            <div class="equation"><em>y</em> = <em>Ax</em> + <em>b</em><sub>scalp</sub> + <em>b</em><sub>motion</sub> + <em>n</em></div>
+            <p>Unlike CT, fNIRS/DOT does not use straight-line projections. Scattering makes each channel sensitive to a curved, distributed region between source and detector.</p>
+            <div class="pill-row"><span class="pill">continuous-wave fNIRS</span><span class="pill">linearized absorption changes</span><span class="pill">diffuse sensitivity kernels</span><span class="pill">2D geometry</span></div>
+          </div>
+          <div class="canvas-card">
+            <div class="plot-title">Head geometry + selected channel sensitivity <span class="plot-subtitle">S = source, D = detector</span></div>
+            <div class="canvas-wrap tall"><canvas id="headCanvas"></canvas></div>
+            <div class="layer-legend"><span><i class="dot" style="background:#38bdf8"></i>source</span><span><i class="dot" style="background:#f0abfc"></i>detector</span><span><i class="dot" style="background:#facc15"></i>true activation</span><span><i class="dot" style="background:#7dd3fc"></i>diffuse sensitivity</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Analytic validation: uniform absorber</h2>
+        <div class="grid-2">
+          <div>
+            <p>Validation case: set every pixel to the same absorption change <strong>c</strong>. If each row of the sensitivity matrix is normalized, every channel should measure <strong>c</strong>. In the noiseless uniform case, simulated and analytic measurements match up to numerical precision.</p>
+            <div class="equation">If <em>x<sub>j</sub></em> = <em>c</em> ∀ <em>j</em>, then <em>y<sub>m</sub></em> = Σ<em><sub>j</sub> A<sub>mj</sub> c</em> ≈ <em>c</em></div>
+            <div class="pill-row"><span class="pill" id="validationRMSE">Validation RMSE: --</span><span class="pill" id="nChannels">Channels: --</span><span class="pill" id="condProxy">Condition proxy: --</span></div>
+          </div>
+          <div class="canvas-card">
+            <div class="plot-title">Uniform absorber validation <span class="plot-subtitle">blue: analytic, yellow: simulated</span></div>
+            <div class="canvas-wrap short"><canvas id="validationCanvas"></canvas></div>
+            <div class="legend"><span>analytic</span><span>simulated</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Method A vs. Method B</h2>
+        <p><strong>Method A</strong> is the baseline fNIRS pipeline: channel-level recovery followed by midpoint topographic interpolation. <strong>Method B</strong> is regularized diffuse optical tomography: it uses the forward matrix directly to reconstruct a spatial cortical map.</p>
+        <div class="equation">Method B: <em>x̂</em> = <em>A</em><sup>T</sup>(<em>AA</em><sup>T</sup> + λ<em>I</em>)<sup>-1</sup><em>y</em></div>
+        <div class="comparison-grid" style="margin-top: 14px;">
+          <div class="canvas-card"><div class="plot-title">True HbO activation</div><div class="canvas-wrap"><canvas id="trueCanvas"></canvas></div><div class="legend"><span>low</span><div class="colorbar"></div><span>high</span></div></div>
+          <div class="canvas-card"><div class="plot-title">Method A: channel topography</div><div class="canvas-wrap"><canvas id="methodACanvas"></canvas></div><div class="legend"><span>simple and interpretable, but spatially blurred</span></div></div>
+          <div class="canvas-card"><div class="plot-title">Method B: regularized DOT</div><div class="canvas-wrap"><canvas id="methodBCanvas"></canvas></div><div class="legend"><span>λ controls resolution vs. SNR</span></div></div>
+          <div class="canvas-card"><div class="plot-title">DOT error map</div><div class="canvas-wrap"><canvas id="errorCanvas"></canvas></div><div class="legend"><span>underestimate</span><div class="colorbar"></div><span>overestimate</span></div></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="k">RMSE A</div><div class="v" id="mRmseA">--</div></div>
+          <div class="metric"><div class="k">RMSE B</div><div class="v" id="mRmseB">--</div></div>
+          <div class="metric"><div class="k">Localization A</div><div class="v" id="mLocA">--</div></div>
+          <div class="metric"><div class="k">Localization B</div><div class="v" id="mLocB">--</div></div>
+          <div class="metric"><div class="k">FWHM B</div><div class="v" id="mFwhm">--</div></div>
+          <div class="metric"><div class="k">Contrast B</div><div class="v" id="mContrast">--</div></div>
+          <div class="metric"><div class="k">Peak B</div><div class="v" id="mPeak">--</div></div>
+          <div class="metric"><div class="k">Runtime</div><div class="v" id="mRuntime">--</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. Artifact / failure-mode laboratory</h2>
+        <p>Choose a failure sweep in the control panel. The chart progressively varies one parameter and recomputes reconstruction error. Use it to see how sparse sampling, regularization, channel noise, superficial physiology, motion, and depth sensitivity degrade the imaging pipeline.</p>
+        <div class="grid-2">
+          <div class="canvas-card"><div class="plot-title"><span id="sweepTitle">Failure sweep</span><span class="plot-subtitle">DOT RMSE across parameter values</span></div><div class="canvas-wrap tall"><canvas id="sweepCanvas"></canvas></div><div class="legend"><span id="sweepLow">low</span><div class="colorbar"></div><span id="sweepHigh">high</span></div></div>
+          <div>
+            <table class="table"><thead><tr><th>Failure mode</th><th>Why the artifact appears</th></tr></thead><tbody><tr><td>Sparse optodes</td><td>Too few independent channels leave null-space ambiguity and poor localization.</td></tr><tr><td>Low/high λ</td><td>Low λ amplifies noise; high λ suppresses noise but blurs activation.</td></tr><tr><td>Scalp physiology</td><td>Superficial hemoglobin fluctuations project into the cortical image unless corrected.</td></tr><tr><td>Motion artifact</td><td>Optode coupling changes are misinterpreted as absorption changes.</td></tr><tr><td>Depth loss</td><td>Diffuse optical sensitivity decays with depth, biasing images toward the surface.</td></tr></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Interactive demonstration checklist</h2>
+        <div class="grid-3">
+          <div class="mini-card"><h3>Forward model + validation</h3><p><strong>Forward model:</strong> y = Ax + artifacts + noise. <strong>Validation:</strong> uniform absorber where every normalized channel measures the same value.</p></div>
+          <div class="mini-card"><h3>Method comparison</h3><p><strong>Method A:</strong> channel-wise fNIRS topography. <strong>Method B:</strong> regularized DOT. <strong>Trade-off:</strong> resolution vs. SNR controlled by λ and optode density.</p></div>
+          <div class="mini-card"><h3>Failure modes</h3><p><strong>Artifacts:</strong> sparse sampling, noise, superficial physiology, motion artifact, and depth sensitivity loss. Each is exposed by a slider or sweep.</p></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // System dimensions and bounds
+    const NX = 44, NY = 30, PIX = NX * NY;
+    const XMIN = -1, XMAX = 1, YMIN = 0, YMAX = 1;
+    
+    // DOM Elements
+    const controls = {
+      optodes: document.getElementById('optodes'), 
+      spacing: document.getElementById('spacing'), 
+      actX: document.getElementById('actX'), 
+      depth: document.getElementById('depth'), 
+      size: document.getElementById('size'), 
+      amp: document.getElementById('amp'), 
+      noise: document.getElementById('noise'), 
+      scalp: document.getElementById('scalp'), 
+      motion: document.getElementById('motion'), 
+      shortSep: document.getElementById('shortSep'), 
+      lambda: document.getElementById('lambda'), 
+      sweepMode: document.getElementById('sweepMode')
+    };
+    
+    const labels = {
+      vOptodes: document.getElementById('vOptodes'), vSpacing: document.getElementById('vSpacing'), 
+      vActX: document.getElementById('vActX'), vDepth: document.getElementById('vDepth'), 
+      vSize: document.getElementById('vSize'), vAmp: document.getElementById('vAmp'), 
+      vNoise: document.getElementById('vNoise'), vScalp: document.getElementById('vScalp'), 
+      vMotion: document.getElementById('vMotion'), vShort: document.getElementById('vShort'), 
+      vLambda: document.getElementById('vLambda'), vSweep: document.getElementById('vSweep')
+    };
+    
+    const canvases = {
+      head: document.getElementById('headCanvas'), 
+      validation: document.getElementById('validationCanvas'), 
+      trueMap: document.getElementById('trueCanvas'), 
+      methodA: document.getElementById('methodACanvas'), 
+      methodB: document.getElementById('methodBCanvas'), 
+      error: document.getElementById('errorCanvas'), 
+      sweep: document.getElementById('sweepCanvas')
+    };
+
+    // PRNG for consistent noise across redraws unless explicitly rerolled
+    let seed = 7;
+    let activePresetName = 'Custom';
+    
+    function rand() { 
+      seed = (1664525 * seed + 1013904223) >>> 0; 
+      return seed / 4294967296; 
+    }
+    
+    function randn() { 
+      const u = Math.max(rand(), 1e-9), v = Math.max(rand(), 1e-9); 
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); 
+    }
+
+    // Grid Initialization
+    const grid = (() => {
+      const pts = [];
+      for (let j = 0; j < NY; j++) {
+        for (let i = 0; i < NX; i++) {
+          pts.push({ 
+            x: XMIN + (i + 0.5) * (XMAX - XMIN) / NX, 
+            y: YMIN + (j + 0.5) * (YMAX - YMIN) / NY, 
+            i, 
+            j 
+          });
+        }
+      }
+      return pts;
+    })();
+
+    function getState(overrides = {}) {
+      return Object.assign({
+        optodes: +controls.optodes.value, 
+        spacing: +controls.spacing.value, 
+        actX: +controls.actX.value, 
+        depth: +controls.depth.value, 
+        size: +controls.size.value, 
+        amp: +controls.amp.value, 
+        noise: +controls.noise.value, 
+        scalp: +controls.scalp.value, 
+        motion: +controls.motion.value, 
+        shortSep: controls.shortSep.value, 
+        lambda: +controls.lambda.value, 
+        sweepMode: controls.sweepMode.value
+      }, overrides);
+    }
+
+    function setControls(preset, name = 'Custom') {
+      activePresetName = name;
+      Object.entries(preset).forEach(([k, v]) => { 
+        if (controls[k]) controls[k].value = v; 
+      });
+      updatePresetButtons(name);
+      scheduleRedraw();
+    }
+
+    function markCustom() { 
+      activePresetName = 'Custom'; 
+      updatePresetButtons('Custom'); 
+    }
+
+    function updatePresetButtons(name) {
+      const map = { 
+        'Easy regime': 'presetEasy', 
+        'Sparse view': 'presetSparse', 
+        'Scalp artifact': 'presetScalp', 
+        'Motion artifact': 'presetMotion' 
+      };
+      Object.values(map).forEach(id => document.getElementById(id).classList.remove('active-preset'));
+      if (map[name]) document.getElementById(map[name]).classList.add('active-preset');
+    }
+
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(240, Math.floor(rect.width * dpr));
+      const h = Math.max(180, Math.floor(rect.height * dpr));
+      if (canvas.width !== w || canvas.height !== h) { 
+        canvas.width = w; 
+        canvas.height = h; 
+      }
+      return { w, h };
+    }
+
+    // Color Maps
+    function interpRGB(a, b, t) { 
+      return [Math.round(a[0] + (b[0]-a[0])*t), Math.round(a[1] + (b[1]-a[1])*t), Math.round(a[2] + (b[2]-a[2])*t)]; 
+    }
+    
+    function interpStops(stops, t) { 
+      const p = Math.min(stops.length - 1.000001, Math.max(0, t * (stops.length - 1))); 
+      const k = Math.floor(p); 
+      return interpRGB(stops[k], stops[k+1], p-k); 
+    }
+    
+    function colorMap(v, vmin, vmax, diverging = false) {
+      if (!Number.isFinite(v)) v = 0;
+      if (!diverging) {
+        return interpStops([[7,16,36], [37,99,235], [34,211,238], [250,204,21], [239,68,68]], Math.max(0, Math.min(1, (v - vmin) / (vmax - vmin + 1e-12))));
+      }
+      const m = Math.max(Math.abs(vmin), Math.abs(vmax), 1e-12), t = Math.max(-1, Math.min(1, v / m));
+      return t < 0 ? interpRGB([17,24,39], [59,130,246], -t) : interpRGB([17,24,39], [239,68,68], t);
+    }
+    
+    function rgb(c) { 
+      return `rgb(${c[0]},${c[1]},${c[2]})`; 
+    }
+
+    // Physics / Modeling Functions
+    function makeOptodes(state) {
+      const n = state.optodes, sources = [], detectors = [];
+      for (let i = 0; i < n; i++) {
+        const x = -0.85 + 1.7 * i / Math.max(1, n - 1);
+        if (i % 2 === 0) sources.push({ x, y: 0.035 }); 
+        else detectors.push({ x, y: 0.035 });
+      }
+      
+      const channels = [];
+      for (const s of sources) {
+        for (const d of detectors) {
+          const r = Math.abs(s.x - d.x);
+          if (r > 0.12 && r <= state.spacing) {
+            channels.push({ s, d, r, mid: (s.x + d.x) / 2, short: r < 0.28 });
+          }
+        }
+      }
+      
+      // Fallback for extreme sparse cases to ensure at least some channels exist
+      if (channels.length < 4) {
+        const pairs = [];
+        for (const s of sources) {
+          for (const d of detectors) { 
+            const r = Math.abs(s.x - d.x); 
+            if (r > 0.05) pairs.push({ s, d, r, mid: (s.x+d.x)/2, short: r < 0.28 }); 
+          }
+        }
+        pairs.sort((a,b) => a.r - b.r); 
+        channels.push(...pairs.slice(0, Math.min(10, pairs.length)));
+      }
+      return { sources, detectors, channels };
+    }
+
+    /* * bananaKernel estimates diffuse optical sensitivity.
+     * Combines distance attenuation, a depth penalty, and a lateral gaussian
+     * spread to approximate photon path distributions in scattering media.
+     */
+    function bananaKernel(ch, p) {
+      const ds = Math.hypot(p.x - ch.s.x, p.y - ch.s.y);
+      const dd = Math.hypot(p.x - ch.d.x, p.y - ch.d.y);
+      const r = Math.max(ch.r, 1e-4);
+      
+      const excess = Math.max(0, ds + dd - r);
+      const peak = 0.08 + 0.22 * r;
+      const sigma = 0.075 + 0.13 * r;
+      
+      const banana = Math.exp(-Math.pow(excess - peak, 2) / (2 * sigma * sigma));
+      const atten = Math.exp(-p.y / (0.42 + 0.35 * r));
+      const lateral = Math.exp(-Math.pow(p.x - ch.mid, 2) / (2 * Math.pow(0.18 + 0.55 * r, 2)));
+      
+      // Depth penalty: lower sensitivity deep in the cortex
+      return banana * atten * lateral * (p.y > 0.17 ? 1 : 0.22);
+    }
+
+    function buildSensitivity(channels) {
+      return channels.map(ch => {
+        const row = new Float64Array(PIX); 
+        let sum = 0;
+        for (let k = 0; k < PIX; k++) { 
+          const p = grid[k]; 
+          let val = bananaKernel(ch, p); 
+          // Trim sensitivity at boundaries
+          if (Math.abs(p.x) > 0.95 || p.y < 0.03 || p.y > 0.98) val *= 0.1; 
+          row[k] = val; 
+          sum += val; 
+        }
+        // Normalize rows for uniform absorber validation
+        if (sum > 0) {
+          for (let k = 0; k < PIX; k++) row[k] /= sum;
+        }
+        return row;
+      });
+    }
+
+    function trueActivation(state) {
+      const x = new Float64Array(PIX);
+      const sx = state.size, sy = state.size * 0.75;
+      for (let k = 0; k < PIX; k++) { 
+        const p = grid[k]; 
+        const g = Math.exp(-Math.pow(p.x - state.actX, 2) / (2 * sx * sx) - Math.pow(p.y - state.depth, 2) / (2 * sy * sy)); 
+        x[k] = state.amp * g * (p.y > 0.24 ? 1 : 0.05); 
+      }
+      return x;
+    }
+    
+    function dot(row, x) { 
+      let s = 0; 
+      for (let k = 0; k < PIX; k++) s += row[k] * x[k]; 
+      return s; 
+    }
+
+    function simulate(state, A, channels, x) {
+      const y = new Float64Array(channels.length);
+      for (let m = 0; m < channels.length; m++) {
+        const ch = channels[m];
+        const base = dot(A[m], x);
+        const scalp = state.scalp * Math.exp(-Math.pow(ch.mid + 0.18, 2) / (2 * 0.45 * 0.45)) * (ch.short ? 1.25 : 0.82);
+        const motion = state.motion > 0 ? state.motion * Math.exp(-Math.pow(ch.mid - 0.35, 2) / (2 * 0.13 * 0.13)) * (0.8 + 0.4 * rand()) : 0;
+        
+        y[m] = base + scalp + motion + state.noise * randn();
+      }
+      
+      // Short-separation correction logic
+      if (state.shortSep !== 'off') {
+        const shorts = channels.map((ch, i) => ch.short ? i : -1).filter(i => i >= 0);
+        if (shorts.length) {
+          const meanShort = shorts.reduce((a, m) => a + y[m], 0) / shorts.length;
+          const factor = state.shortSep === 'over' ? 1.15 : 0.65;
+          for (let m = 0; m < channels.length; m++) {
+            y[m] -= factor * meanShort * Math.exp(-Math.abs(channels[m].mid) * 0.4);
+          }
+        }
+      }
+      return y;
+    }
+
+    function normalize(x, target) { 
+      const out = new Float64Array(x.length); 
+      let maxVal = -Infinity; 
+      for (const v of x) maxVal = Math.max(maxVal, v); 
+      const scale = maxVal > 1e-9 ? target / maxVal : 1; 
+      for (let k = 0; k < x.length; k++) out[k] = Math.max(0, x[k] * scale); 
+      return out; 
+    }
+
+    // Method A: Channel Topography
+    function methodA(state, channels, y) {
+      const out = new Float64Array(PIX), weights = new Float64Array(PIX);
+      for (let m = 0; m < channels.length; m++) {
+        const ch = channels[m];
+        const dc = 0.35 + 0.45 * Math.min(1, ch.r / 0.8);
+        const sx = 0.16 + 0.30 * ch.r, sy = 0.20 + 0.25 * ch.r;
+        for (let k = 0; k < PIX; k++) { 
+          const p = grid[k]; 
+          const w = Math.exp(-Math.pow(p.x - ch.mid, 2) / (2 * sx * sx) - Math.pow(p.y - dc, 2) / (2 * sy * sy)); 
+          out[k] += y[m] * w; 
+          weights[k] += w; 
+        }
+      }
+      for (let k = 0; k < PIX; k++) out[k] = weights[k] ? out[k] / weights[k] : 0;
+      return normalize(out, state.amp);
+    }
+
+    /* * Method B: Regularized DOT Matrix Inversion
+     * Solves x_hat = A^T(AA^T + lambda*I)^(-1)y using Gaussian Elimination
+     */
+    function methodB(state, A, y) {
+      const t0 = performance.now();
+      const M = A.length;
+      if (!M) return { xhat: new Float64Array(PIX), ms: 0 };
+      
+      const B = Array.from({ length: M }, () => new Float64Array(M));
+      for (let i = 0; i < M; i++) { 
+        for (let j = i; j < M; j++) { 
+          let s = 0; 
+          for (let k = 0; k < PIX; k++) s += A[i][k] * A[j][k]; 
+          B[i][j] = s; 
+          B[j][i] = s; 
+        } 
+        B[i][i] += state.lambda; 
+      }
+      
+      const z = solveLinear(B, Array.from(y));
+      let xhat = new Float64Array(PIX);
+      for (let m = 0; m < M; m++) {
+        for (let k = 0; k < PIX; k++) {
+          xhat[k] += A[m][k] * (z[m] || 0);
+        }
+      }
+      
+      for (let i = 0; i < Math.min(4, Math.floor(state.lambda * 12)); i++) {
+        xhat = blur(xhat);
+      }
+      
+      return { xhat: normalize(xhat, state.amp), ms: performance.now() - t0 };
+    }
+
+    function solveLinear(A, b) {
+      const n = b.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+      
+      for (let col = 0; col < n; col++) {
+        let pivot = col; 
+        for (let r = col + 1; r < n; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+        }
+        [M[pivot], M[col]] = [M[col], M[pivot]];
+        
+        const div = M[col][col]; 
+        if (Math.abs(div) < 1e-12) continue;
+        
+        for (let c = col; c <= n; c++) M[col][c] /= div;
+        for (let r = 0; r < n; r++) {
+          if (r !== col) { 
+            const f = M[r][col]; 
+            for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c]; 
+          }
+        }
+      }
+      return M.map(row => Number.isFinite(row[n]) ? row[n] : 0);
+    }
+
+    function blur(x) {
+      const out = new Float64Array(PIX);
+      for (let j = 0; j < NY; j++) {
+        for (let i = 0; i < NX; i++) { 
+          let s = 0, w = 0; 
+          for (let dj = -1; dj <= 1; dj++) {
+            for (let di = -1; di <= 1; di++) { 
+              const ii = i+di, jj = j+dj; 
+              if (ii < 0 || ii >= NX || jj < 0 || jj >= NY) continue; 
+              const wt = (di===0 && dj===0) ? 4 : ((di===0 || dj===0) ? 2 : 1); 
+              s += x[jj*NX+ii]*wt; 
+              w += wt; 
+            }
+          }
+          out[j*NX+i] = Math.max(0, s/w); 
+        }
+      }
+      return out;
+    }
+
+    // Diagnostics & Metrics
+    function metrics(truth, recon) {
+      let mse = 0, maxT = -Infinity, maxR = -Infinity, maxTi = 0, maxRi = 0;
+      for (let k = 0; k < PIX; k++) { 
+        const e = recon[k] - truth[k]; 
+        mse += e * e; 
+        if (truth[k] > maxT) { maxT = truth[k]; maxTi = k; } 
+        if (recon[k] > maxR) { maxR = recon[k]; maxRi = k; } 
+      }
+      
+      let bg = 0, n = 0; 
+      for (let k = 0; k < PIX; k++) {
+        if (truth[k] < 0.15 * maxT) { bg += Math.abs(recon[k]); n++; }
+      }
+      const loc = Math.hypot(grid[maxTi].x - grid[maxRi].x, grid[maxTi].y - grid[maxRi].y);
+      return { 
+        rmse: Math.sqrt(mse / PIX), 
+        loc, 
+        fwhm: fwhm(recon, maxR), 
+        contrast: maxR / ((bg / Math.max(1,n)) + 1e-9), 
+        peak: maxR 
+      };
+    }
+    
+    function fwhm(x, maxVal) { 
+      if (maxVal <= 1e-9) return 0; 
+      const half = 0.5 * maxVal; 
+      let sx = 0, sy = 0, n = 0; 
+      for (let k = 0; k < PIX; k++) {
+        if (x[k] >= half) { sx += grid[k].x; sy += grid[k].y; n++; }
+      }
+      if(!n) return 0; 
+      
+      const cx = sx/n, cy = sy/n; 
+      let d = 0; 
+      for (let k = 0; k < PIX; k++) {
+        if (x[k] >= half) d = Math.max(d, Math.hypot(grid[k].x - cx, grid[k].y - cy));
+      }
+      return 2 * d; 
+    }
+    
+    function conditionProxy(A) { 
+      const M = A.length; 
+      if (M < 2) return 999; 
+      let diag = 0, off = 0, offN = 0; 
+      for(let i = 0; i < M; i++) {
+        let di = 0; 
+        for(let k = 0; k < PIX; k++) di += A[i][k] * A[i][k]; 
+        diag += di; 
+        for(let j = i + 1; j < M; j++) {
+          let s = 0; 
+          for(let k = 0; k < PIX; k++) s += A[i][k] * A[j][k]; 
+          off += Math.abs(s); 
+          offN++;
+        }
+      } 
+      const coh = off / Math.max(1, offN) / (diag / M + 1e-9); 
+      return Math.max(1, (1 + 15 * coh) * (30 / Math.max(3, M))); 
+    }
+
+    function runSimulation(state) {
+      const opt = makeOptodes(state);
+      const A = buildSensitivity(opt.channels);
+      const truth = trueActivation(state);
+      const y = simulate(state, A, opt.channels, truth);
+      const recA = methodA(state, opt.channels, y);
+      const b = methodB(state, A, y);
+      const recB = b.xhat;
+      const err = new Float64Array(PIX);
+      for (let k = 0; k < PIX; k++) err[k] = recB[k] - truth[k];
+      
+      return { 
+        state, opt, A, truth, y, recA, recB, err, 
+        metA: metrics(truth, recA), 
+        metB: metrics(truth, recB), 
+        runtime: b.ms, 
+        cond: conditionProxy(A) 
+      };
+    }
+
+    // Drawing Functions
+    function drawHead(r) {
+      const { w, h } = resizeCanvas(canvases.head);
+      const ctx = canvases.head.getContext('2d');
+      ctx.clearRect(0,0,w,h); 
+      ctx.fillStyle = '#071024'; 
+      ctx.fillRect(0,0,w,h);
+      
+      const px = x => (x - XMIN) / (XMAX - XMIN) * w;
+      const py = y => y * h;
+      
+      roundRect(ctx, px(-0.95), py(0.02), px(0.95) - px(-0.95), py(0.98) - py(0.02), 34, 'rgba(148,163,184,0.12)');
+      ctx.fillStyle = 'rgba(251,191,36,0.16)'; ctx.fillRect(px(-0.95), py(0.02), px(0.95) - px(-0.95), py(0.16));
+      ctx.fillStyle = 'rgba(96,165,250,0.10)'; ctx.fillRect(px(-0.95), py(0.18), px(0.95) - px(-0.95), py(0.12));
+      ctx.fillStyle = 'rgba(52,211,153,0.08)'; ctx.fillRect(px(-0.95), py(0.30), px(0.95) - px(-0.95), py(0.68));
+      
+      const ch = r.opt.channels[Math.floor(r.opt.channels.length / 2)];
+      if (ch) {
+        const vals = []; 
+        let maxK = 0;
+        for (let yy = 0; yy < h; yy += 2) {
+          for (let xx = 0; xx < w; xx += 2) { 
+            const p = { x: XMIN + xx / w * (XMAX - XMIN), y: yy / h }; 
+            const val = bananaKernel(ch, p); 
+            vals.push([xx, yy, val]); 
+            maxK = Math.max(maxK, val); 
+          }
+        }
+        for (const [xx,yy,val] of vals) { 
+          ctx.fillStyle = `rgba(125,211,252,${Math.min(0.62, 0.85 * val / (maxK + 1e-9))})`; 
+          ctx.fillRect(xx, yy, 2, 2); 
+        }
+        ctx.strokeStyle = 'rgba(125,211,252,0.78)'; 
+        ctx.lineWidth = Math.max(2, w / 260); 
+        ctx.beginPath(); 
+        ctx.moveTo(px(ch.s.x), py(ch.s.y)); 
+        ctx.quadraticCurveTo(px(ch.mid), py(0.24 + 0.45 * ch.r), px(ch.d.x), py(ch.d.y)); 
+        ctx.stroke();
+      }
+      
+      const rad = Math.abs(px(r.state.size * 2.2) - px(0)); 
+      const g = ctx.createRadialGradient(px(r.state.actX), py(r.state.depth), 2, px(r.state.actX), py(r.state.depth), rad); 
+      g.addColorStop(0, 'rgba(250,204,21,0.86)'); 
+      g.addColorStop(0.55, 'rgba(239,68,68,0.42)'); 
+      g.addColorStop(1, 'rgba(239,68,68,0)'); 
+      
+      ctx.fillStyle = g; 
+      ctx.beginPath(); 
+      ctx.arc(px(r.state.actX), py(r.state.depth), rad, 0, 2 * Math.PI); 
+      ctx.fill();
+      
+      for (const s of r.opt.sources) drawOptode(ctx, px(s.x), py(s.y), 'S', '#38bdf8');
+      for (const d of r.opt.detectors) drawOptode(ctx, px(d.x), py(d.y), 'D', '#f0abfc');
+    }
+    
+    function roundRect(ctx, x, y, w, h, r, fill) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + r, y, r);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    
+    function drawOptode(ctx, x, y, t, c) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#071024';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t, x, y + 0.5);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    function drawHeatmap(canvas, vals, opts={}) {
+      const { w, h } = resizeCanvas(canvas);
+      const ctx = canvas.getContext('2d'); 
+      ctx.clearRect(0,0,w,h); 
+      ctx.fillStyle = '#071024'; 
+      ctx.fillRect(0,0,w,h);
+      
+      let vmin = opts.vmin, vmax = opts.vmax; 
+      if (vmin === undefined || vmax === undefined) { 
+        vmin = Infinity; 
+        vmax = -Infinity; 
+        for (const v of vals) { 
+          vmin = Math.min(vmin, v); 
+          vmax = Math.max(vmax, v); 
+        } 
+      }
+      
+      const cw = w / NX, ch = h / NY;
+      for (let j = 0; j < NY; j++) {
+        for (let i = 0; i < NX; i++) { 
+          ctx.fillStyle = rgb(colorMap(vals[j * NX + i], vmin, vmax, opts.diverging)); 
+          ctx.fillRect(i * cw, j * ch, Math.ceil(cw) + 1, Math.ceil(ch) + 1); 
+        }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; 
+      ctx.lineWidth = 1; 
+      ctx.beginPath(); 
+      ctx.moveTo(0, 0.18 * h); ctx.lineTo(w, 0.18 * h); 
+      ctx.moveTo(0, 0.30 * h); ctx.lineTo(w, 0.30 * h); 
+      ctx.stroke();
+    }
+
+    function drawValidation(r) {
+      const { w, h } = resizeCanvas(canvases.validation);
+      const ctx = canvases.validation.getContext('2d'); 
+      ctx.clearRect(0,0,w,h); 
+      ctx.fillStyle = '#071024'; 
+      ctx.fillRect(0,0,w,h);
+      
+      const c = 0.7, M = r.A.length, nBars = Math.min(24, M);
+      const margin = {l: 28, r: 18, t: 20, b: 18}, plotW = w - margin.l - margin.r, plotH = h - margin.t - margin.b, ymax = 0.85; 
+      let mse = 0;
+      
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; 
+      for(let g = 0; g <= 4; g++) {
+        const yy = margin.t + g * plotH / 4;
+        ctx.beginPath();
+        ctx.moveTo(margin.l, yy);
+        ctx.lineTo(w - margin.r, yy);
+        ctx.stroke();
+      }
+      
+      for (let m = 0; m < M; m++) { 
+        let sim = 0; 
+        for(let k = 0; k < PIX; k++) sim += r.A[m][k] * c; 
+        mse += (sim - c) * (sim - c); 
+        
+        if (m < nBars) { 
+          const x0 = margin.l + m * plotW / nBars + 3;
+          const bw = Math.max(4, plotW / nBars - 6);
+          const ya = h - margin.b - c / ymax * plotH;
+          const ys = h - margin.b - sim / ymax * plotH; 
+          
+          ctx.fillStyle = 'rgba(125,211,252,0.62)'; 
+          ctx.fillRect(x0, ya, bw * 0.45, h - margin.b - ya); 
+          ctx.fillStyle = 'rgba(250,204,21,0.82)'; 
+          ctx.fillRect(x0 + bw * 0.52, ys, bw * 0.45, h - margin.b - ys); 
+        } 
+      }
+      
+      document.getElementById('validationRMSE').textContent = `Validation RMSE: ${Math.sqrt(mse / Math.max(1, M)).toExponential(2)}`;
+      document.getElementById('nChannels').textContent = `Channels: ${M}`;
+      document.getElementById('condProxy').textContent = `Condition proxy: ${r.cond.toFixed(1)}`;
+    }
+
+    function drawSweepChart(series) {
+      const { w, h } = resizeCanvas(canvases.sweep);
+      const ctx = canvases.sweep.getContext('2d'); 
+      ctx.clearRect(0,0,w,h); 
+      ctx.fillStyle = '#071024'; 
+      ctx.fillRect(0,0,w,h);
+      
+      const margin = {l: 26, r: 22, t: 22, b: 24};
+      const plotW = w - margin.l - margin.r, plotH = h - margin.t - margin.b;
+      const xs = series.map(d => d.x), ys = series.map(d => d.y);
+      const xMin = Math.min(...xs), xMax = Math.max(...xs), yMax = Math.max(0.01, Math.max(...ys) * 1.15);
+      
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; 
+      for(let g = 0; g <= 4; g++) {
+        const yy = margin.t + g * plotH / 4;
+        ctx.beginPath();
+        ctx.moveTo(margin.l, yy);
+        ctx.lineTo(w - margin.r, yy);
+        ctx.stroke();
+      }
+      
+      ctx.strokeStyle = 'rgba(255,255,255,0.40)'; 
+      ctx.beginPath(); 
+      ctx.moveTo(margin.l, margin.t); 
+      ctx.lineTo(margin.l, h - margin.b); 
+      ctx.lineTo(w - margin.r, h - margin.b); 
+      ctx.stroke();
+      
+      const xt = x => margin.l + (x - xMin) / (xMax - xMin + 1e-12) * plotW;
+      const yt = y => h - margin.b - y / yMax * plotH;
+      
+      ctx.strokeStyle = '#7dd3fc'; 
+      ctx.lineWidth = Math.max(2, w / 260); 
+      ctx.beginPath(); 
+      series.forEach((d, i) => i ? ctx.lineTo(xt(d.x), yt(d.y)) : ctx.moveTo(xt(d.x), yt(d.y))); 
+      ctx.stroke();
+      
+      for(const d of series) {
+        ctx.fillStyle = '#f0abfc';
+        ctx.beginPath();
+        ctx.arc(xt(d.x), yt(d.y), Math.max(3, w / 190), 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+
+    function runSweep(base) {
+      const mode = base.sweepMode; 
+      let values, label, low, high;
+      
+      if (mode === 'density') { values=[4,5,6,7,8,9,10,11,12]; label='Failure sweep: optode density'; low='4 optodes'; high='12 optodes'; }
+      if (mode === 'lambda') { values=[0.002,0.01,0.025,0.055,0.10,0.16,0.24,0.32,0.40]; label='Failure sweep: regularization λ'; low='low λ'; high='high λ'; }
+      if (mode === 'noise') { values=[0,0.04,0.08,0.13,0.18,0.24,0.30,0.38,0.45]; label='Failure sweep: channel noise'; low='clean'; high='noisy'; }
+      if (mode === 'scalp') { values=[0,0.08,0.16,0.26,0.38,0.50,0.64,0.78,0.90]; label='Failure sweep: scalp physiology'; low='none'; high='strong'; }
+      if (mode === 'motion') { values=[0,0.10,0.22,0.36,0.50,0.68,0.85,1.02,1.20]; label='Failure sweep: motion artifact'; low='none'; high='strong'; }
+      if (mode === 'depth') { values=[0.30,0.38,0.46,0.54,0.62,0.70,0.78,0.86,0.94]; label='Failure sweep: activation depth'; low='shallow'; high='deep'; }
+      
+      const oldSeed = seed, series = [];
+      values.forEach((v, idx) => { 
+        seed = 1000 + idx; 
+        const o = {}; 
+        if(mode === 'density') o.optodes = v; 
+        else if(mode === 'lambda') o.lambda = v; 
+        else if(mode === 'noise') o.noise = v; 
+        else if(mode === 'scalp') o.scalp = v; 
+        else if(mode === 'motion') o.motion = v; 
+        else if(mode === 'depth') o.depth = v; 
+        series.push({ x: v, y: runSimulation(Object.assign({}, base, o)).metB.rmse }); 
+      });
+      
+      seed = oldSeed; 
+      document.getElementById('sweepTitle').textContent = label; 
+      document.getElementById('sweepLow').textContent = low; 
+      document.getElementById('sweepHigh').textContent = high; 
+      drawSweepChart(series);
+    }
+
+    function updateLabels(s) {
+      document.getElementById('currentMode').textContent = activePresetName;
+      labels.vOptodes.textContent = s.optodes; 
+      labels.vSpacing.textContent = s.spacing.toFixed(2); 
+      labels.vActX.textContent = s.actX.toFixed(2); 
+      labels.vDepth.textContent = s.depth.toFixed(2); 
+      labels.vSize.textContent = s.size.toFixed(2); 
+      labels.vAmp.textContent = s.amp.toFixed(1); 
+      labels.vNoise.textContent = s.noise.toFixed(2); 
+      labels.vScalp.textContent = s.scalp.toFixed(2); 
+      labels.vMotion.textContent = s.motion.toFixed(2); 
+      labels.vShort.textContent = s.shortSep; 
+      labels.vLambda.textContent = s.lambda.toFixed(3); 
+      labels.vSweep.textContent = controls.sweepMode.options[controls.sweepMode.selectedIndex].textContent;
+    }
+    
+    function updateMetrics(r) { 
+      document.getElementById('mRmseA').textContent = r.metA.rmse.toFixed(3); 
+      document.getElementById('mRmseB').textContent = r.metB.rmse.toFixed(3); 
+      document.getElementById('mLocA').textContent = r.metA.loc.toFixed(2); 
+      document.getElementById('mLocB').textContent = r.metB.loc.toFixed(2); 
+      document.getElementById('mFwhm').textContent = r.metB.fwhm.toFixed(2); 
+      document.getElementById('mContrast').textContent = r.metB.contrast.toFixed(1); 
+      document.getElementById('mPeak').textContent = r.metB.peak.toFixed(2); 
+      document.getElementById('mRuntime').textContent = `${r.runtime.toFixed(1)} ms`; 
+    }
+    
+    function maxArray(a) {
+      let m = -Infinity; 
+      for(const v of a) if(v > m) m = v; 
+      return m;
+    }
+
+    function redraw() {
+      const s = getState(); 
+      updateLabels(s); 
+      const baseSeed = seed; 
+      const r = runSimulation(s); 
+      seed = baseSeed;
+      
+      drawHead(r); 
+      drawValidation(r); 
+      const vmax = Math.max(s.amp, maxArray(r.truth), maxArray(r.recA), maxArray(r.recB), 1e-6); 
+      
+      drawHeatmap(canvases.trueMap, r.truth, {vmin: 0, vmax}); 
+      drawHeatmap(canvases.methodA, r.recA, {vmin: 0, vmax}); 
+      drawHeatmap(canvases.methodB, r.recB, {vmin: 0, vmax}); 
+      drawHeatmap(canvases.error, r.err, {diverging: true}); 
+      
+      updateMetrics(r); 
+      runSweep(s);
+    }
+
+    let timer = null; 
+    function scheduleRedraw() { 
+      clearTimeout(timer); 
+      timer = setTimeout(redraw, 35); 
+    }
+    
+    for (const el of Object.values(controls)) { 
+      el.addEventListener('input', () => { markCustom(); scheduleRedraw(); }); 
+      el.addEventListener('change', () => { markCustom(); scheduleRedraw(); }); 
+    }
+    
+    document.getElementById('reroll').addEventListener('click', () => { 
+      seed = Math.floor(Math.random() * 1e9) >>> 0; 
+      redraw(); 
+    });
+    
+    document.getElementById('presetEasy').addEventListener('click', () => setControls({optodes: 10, spacing: 0.70, noise: 0.03, scalp: 0.05, motion: 0, depth: 0.50, lambda: 0.055, shortSep: 'on', sweepMode: 'lambda'}, 'Easy regime'));
+    document.getElementById('presetSparse').addEventListener('click', () => setControls({optodes: 4, spacing: 0.55, noise: 0.08, scalp: 0.10, motion: 0, depth: 0.55, lambda: 0.060, shortSep: 'on', sweepMode: 'density'}, 'Sparse view'));
+    document.getElementById('presetScalp').addEventListener('click', () => setControls({optodes: 8, spacing: 0.65, noise: 0.05, scalp: 0.75, motion: 0, depth: 0.55, lambda: 0.065, shortSep: 'off', sweepMode: 'scalp'}, 'Scalp artifact'));
+    document.getElementById('presetMotion').addEventListener('click', () => setControls({optodes: 8, spacing: 0.65, noise: 0.05, scalp: 0.10, motion: 0.85, depth: 0.55, lambda: 0.055, shortSep: 'on', sweepMode: 'motion'}, 'Motion artifact'));
+    
+    window.addEventListener('resize', scheduleRedraw);
+    updatePresetButtons(activePresetName);
+    redraw();
+  </script>
+</body>
+</html>
